@@ -7,6 +7,7 @@ import numpy as np
 import scipy.signal
 import sleeplab_format as slf
 
+from ast import literal_eval
 from datetime import timedelta
 from pathlib import Path
 
@@ -121,7 +122,7 @@ def plot_subject(
 
     fig, axs = plt.subplots(
         len(channels) + extra_axes, 1, sharex=True,
-        figsize=(10, (len(channels) + extra_axes)),
+        figsize=(10, 1.5*(len(channels) + extra_axes)),
         layout='constrained'
     )
 
@@ -151,8 +152,8 @@ def plot_subject(
         
         ax.plot(s, linewidth=0.75)
         _ch = channel_name_map[ch] if channel_name_map is not None else ch
-        ax.text(-0.12, 0.5, _ch, transform=ax.transAxes,
-                horizontalalignment='center', verticalalignment='center', fontsize=12, fontweight='bold')
+        ax.text(-0.1, 0.5, _ch, transform=ax.transAxes,
+                horizontalalignment='center', verticalalignment='center', fontsize=14, fontweight='bold')
         if x_axis_to_time:
             ax.xaxis.set_major_locator(matplotlib.ticker.MultipleLocator(fs*30, offset=(start_sec % 30) * fs))
             ax.xaxis.set_major_formatter(lambda x, pos: (start_ts + timedelta(seconds=x / fs)).strftime('%H:%M:%S'))
@@ -194,7 +195,7 @@ def plot_subject(
                         elif 'hypnogram' in a_key and ax == axs[0]:
                             pgon = ax.axvspan(start_idx, end_idx, ymin=ymin, ymax=ymax, clip_on=False,
                                               facecolor=cmap[a.name], alpha=alpha, edgecolor='tab:gray')
-                            ax.annotate(a.name, (0.5, 0.5), xycoords=pgon, ha='center', va='center', alpha=0.7)
+                            ax.annotate(a.name, (0.5, 0.5), xycoords=pgon, ha='center', va='center', alpha=0.7, fontsize=13)
 
     event_patches = [
         matplotlib.patches.Patch(color=v,
@@ -202,10 +203,10 @@ def plot_subject(
                                  alpha=0.2)
         for k, v in EVENT_CMAP.items() if k in used_a_names
     ]
-    fig.legend(handles=event_patches, loc='outside upper right', ncols=2)
+    fig.legend(handles=event_patches, loc='outside upper right', ncols=2, fontsize=14)
 
     if x_axis_to_time:
-        axs[-1].set_xlabel('Recording time (hh:mm:ss)', fontsize=11)
+        axs[-1].set_xlabel('Recording time (hh:mm:ss)', fontsize=13)
 
     return fig, axs
 
@@ -230,6 +231,8 @@ def parse_arguments():
         help='Annotation names to be displayed')
     parser.add_argument('--x-axis-no-format', action='store_true',
         help='Show integer indices instead of time')
+    parser.add_argument('--channel-name-map', type=str, default=None,
+        help='Input name to display name mapping')
 
     return parser.parse_args()
 
@@ -240,6 +243,8 @@ if __name__ == '__main__':
     args = vars(args)
     save_path = args.pop('save_path')
     args['x_axis_to_time'] = not args.pop('x_axis_no_format')
+    if args['channel_name_map'] is not None:
+        args['channel_name_map'] = literal_eval(args['channel_name_map'])
     fig, axs = plot_subject(**args)
     if save_path is not None:
         logger.info(f'Saving figure to {save_path}')
